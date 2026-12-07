@@ -34,6 +34,7 @@ from .states import (
     PortOverload,
     PortStatus,
     TemperatureUnit,
+    WorkMode,
 )
 from .utilities import discover_devices, set_region
 
@@ -63,6 +64,7 @@ __all__ = [
     "Solarbank3",
     "SolixBLEDevice",
     "TemperatureUnit",
+    "WorkMode",
     "capability_from_advertisement",
     "device_class_from_advertisement",
     "discover_devices",

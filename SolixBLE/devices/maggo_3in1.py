@@ -6,7 +6,7 @@
 
 from ..const import DEFAULT_METADATA_FLOAT
 from ..prime_device import PrimeDevice
-from ..states import PortStatus
+from ..states import PortStatus, WorkMode
 
 #: Command sent after connecting to start the telemetry stream. Like the
 #: C1000G2, this charger streams nothing until it receives this subscribe
@@ -16,6 +16,24 @@ CMD_SUBSCRIBE = "4200"
 PARAMETERS_SUBSCRIBE = {
     "a1": {
         "value": "21",
+    },
+}
+
+#: Command that sets the charger's work mode (a2 type 1, value = mode byte).
+CMD_WORK_MODE = "4206"
+
+#: Parameters of the work mode command. The timestamp (fe) is added by
+#: :meth:`SolixBLEDevice._send_command`.
+PARAMETERS_WORK_MODE = {
+    "a1": {
+        "value": "21",
+    }, "a2": {
+        "type": 1,
+        "value": lambda mode: mode.value.to_bytes(
+            length=1,
+            byteorder="big",
+            signed=False,
+        ),
     },
 }
 
@@ -127,3 +145,23 @@ class MagGo3in1(PrimeDevice):
         if self._data is None:
             return DEFAULT_METADATA_FLOAT
         return round(self.pad_1_power + self.pad_2_power + self.pad_3_power, 2)
+
+    async def set_work_mode(self, mode: WorkMode) -> None:
+        """Set the charger's work mode.
+
+        Modes: ``WorkMode.BOOST`` (0), ``WorkMode.ICE`` (1) and
+        ``WorkMode.SLEEP`` (2). The device acknowledges the command but does
+        not report the mode back, so callers should track the last value set.
+
+        :param mode: The work mode to select.
+        :raises ValueError: If requested mode is invalid.
+        :raises ConnectionError: If not connected to the device.
+        :raises BleakError: If command transmission fails.
+        """
+        if mode is WorkMode.UNKNOWN:
+            raise ValueError("You cannot set the work mode to unknown")
+        await self._send_command(
+            cmd=CMD_WORK_MODE,
+            parameters=PARAMETERS_WORK_MODE,
+            mode=mode,
+        )

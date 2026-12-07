@@ -46,6 +46,30 @@ class PortStatus(Enum):
         return cls.UNKNOWN
 
 
+class WorkMode(Enum):
+    """The work mode of a MagGo 3-in-1 wireless charger."""
+
+    #: The work mode is unknown.
+    UNKNOWN = -1
+
+    #: Normal / fast charging (the device default).
+    BOOST = 0
+
+    #: Active cooling ("ice") mode.
+    ICE = 1
+
+    #: Sleep mode.
+    SLEEP = 2
+
+    @classmethod
+    def _missing_(cls, value: object) -> WorkMode:
+        """Return the unknown value if the value is not recognized."""
+        _LOGGER.warning(
+            f"Unexpected work mode '{value}'. Returning WorkMode.UNKNOWN",
+        )
+        return cls.UNKNOWN
+
+
 class ChargingStatus(Enum):
     """The status of charging/discharging on a device."""
 
