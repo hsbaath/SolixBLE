@@ -11,6 +11,7 @@ from unittest import mock
 import pytest
 
 from SolixBLE.device import SolixBLEDevice
+from SolixBLE.devices.maggo_3in1 import MagGo3in1
 from tests.const import MOCK_BLE_DEVICE
 from tests.devices.c300 import (
     C300_TEST_COMMANDS,
@@ -244,3 +245,29 @@ async def test_send_command_e2e(  # noqa: PLR0913, PLR0917
         await fn(*arguments)
 
         mock_bluetooth.check_assertions()
+
+
+@pytest.mark.asyncio
+async def test_sync_clock_requires_session() -> None:
+    """sync_clock refuses to run without an encrypted session."""
+    device = MagGo3in1(MOCK_BLE_DEVICE)
+
+    with pytest.raises(ConnectionError):
+        await device.sync_clock()
+
+
+@pytest.mark.asyncio
+async def test_sync_clock_sends_x022() -> None:
+    """sync_clock sends the x022 frame with time and timezone."""
+    device = MagGo3in1(MOCK_BLE_DEVICE)
+    session = mock.Mock()
+    session.send = mock.AsyncMock()
+    device._session = session
+
+    await device.sync_clock()
+
+    assert session.send.await_count == 1
+    arguments, keywords = session.send.await_args
+    assert arguments[0] == 0x022
+    assert set(arguments[1]) == {"a1", "a3", "a5"}
+    assert keywords["client_id"] is True

@@ -44,6 +44,7 @@ from SolixBLE.protocols import (
     Outer,
     PlainOuter,
     UnsupportedNegotiation,
+    client_parameters,
 )
 from SolixBLE.utilities import (
     _offset_seconds_west,
@@ -80,6 +81,11 @@ class SolixBLEDevice:
     #: override this if their model uses different telemetry command codes
     #: (e.g the C1000 Gen 2 uses ``c421``/``c900`` instead of ``c402``/``c405``).
     _TELEMETRY_COMMANDS: tuple[str, ...] = ("c402", "4300", "c405")
+
+    #: Whether the model accepts the ``x022`` clock frame mid-session, so the
+    #: clock can be corrected without reconnecting. Verified on the MagGo
+    #: 3-in-1; leave off for models that have not been tested.
+    SUPPORTS_CLOCK_SYNC: bool = False
 
     #: The BLE transport this device uses. Subclasses on the legacy transport
     #: (GATT service ``1780``) set :class:`~SolixBLE.transport.LegacyTransport`,
@@ -460,6 +466,29 @@ class SolixBLEDevice:
         # Reset session
         self._connection_attempts = 0
         self._reset_session()
+
+    async def sync_clock(self) -> None:
+        """Send the current time to the device clock.
+
+        The clock is normally set by the ``x022`` frame during negotiation.
+        Models that accept it again mid-session (see
+        :attr:`SUPPORTS_CLOCK_SYNC`) can correct a clock that was lost on
+        power cycle without dropping the connection.
+
+        :raises ConnectionError: If no encrypted session is established.
+        """
+        if self._session is None:
+            raise ConnectionError("Not connected to device")
+
+        await self._session.send(
+            0x022,
+            client_parameters(
+                a1=self._timestamp(),
+                a3=self._timezone_offset(),
+                a5=self._posix_timezone().encode(),
+            ),
+            client_id=True,
+        )
 
     @property
     def connected(self) -> bool:

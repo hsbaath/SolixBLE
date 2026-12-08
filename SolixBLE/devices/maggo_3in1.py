@@ -156,6 +156,10 @@ class MagGo3in1(PrimeDevice):
     #: This charger only reports telemetry on command ``4300``.
     _TELEMETRY_COMMANDS: tuple[str, ...] = ("4300",)
 
+    #: The charger accepts a mid-session ``x022`` clock sync (verified live:
+    #: a timestamped frame moves the display clock without reconnecting).
+    SUPPORTS_CLOCK_SYNC = True
+
     async def _post_connect(self) -> None:
         """Subscribe to telemetry once connected.
 
