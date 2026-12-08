@@ -186,6 +186,33 @@ class MagGo3in1(PrimeDevice):
         return self._parse_int("a2", begin=6, end=8) / 100.0
 
     @property
+    def pad_1_voltage(self) -> float:
+        """Wireless pad 1 voltage (V).
+
+        The charger reports a nominal 5 V even on an empty pad; like the
+        mobile app, 0 is reported when the pad is not connected.
+
+        :returns: Voltage of pad 1 or default float value.
+        """
+        if self._data is None:
+            return DEFAULT_METADATA_FLOAT
+        if self.pad_1 is PortStatus.NOT_CONNECTED:
+            return 0.0
+        return self._parse_int("a2", begin=2, end=4) / 100.0
+
+    @property
+    def pad_1_current(self) -> float:
+        """Wireless pad 1 current (A).
+
+        :returns: Current of pad 1 or default float value.
+        """
+        if self._data is None:
+            return DEFAULT_METADATA_FLOAT
+        if self.pad_1 is PortStatus.NOT_CONNECTED:
+            return 0.0
+        return self._parse_int("a2", begin=4, end=6) / 100.0
+
+    @property
     def pad_2(self) -> PortStatus:
         """Wireless pad 2 status.
 
@@ -204,6 +231,33 @@ class MagGo3in1(PrimeDevice):
         return self._parse_int("a3", begin=6, end=8) / 100.0
 
     @property
+    def pad_2_voltage(self) -> float:
+        """Wireless pad 2 voltage (V).
+
+        The charger reports a nominal 5 V even on an empty pad; like the
+        mobile app, 0 is reported when the pad is not connected.
+
+        :returns: Voltage of pad 2 or default float value.
+        """
+        if self._data is None:
+            return DEFAULT_METADATA_FLOAT
+        if self.pad_2 is PortStatus.NOT_CONNECTED:
+            return 0.0
+        return self._parse_int("a3", begin=2, end=4) / 100.0
+
+    @property
+    def pad_2_current(self) -> float:
+        """Wireless pad 2 current (A).
+
+        :returns: Current of pad 2 or default float value.
+        """
+        if self._data is None:
+            return DEFAULT_METADATA_FLOAT
+        if self.pad_2 is PortStatus.NOT_CONNECTED:
+            return 0.0
+        return self._parse_int("a3", begin=4, end=6) / 100.0
+
+    @property
     def pad_3(self) -> PortStatus:
         """Wireless pad 3 status.
 
@@ -220,6 +274,33 @@ class MagGo3in1(PrimeDevice):
         if self._data is None:
             return DEFAULT_METADATA_FLOAT
         return self._parse_int("a4", begin=6, end=8) / 100.0
+
+    @property
+    def pad_3_voltage(self) -> float:
+        """Wireless pad 3 voltage (V).
+
+        The charger reports a nominal 5 V even on an empty pad; like the
+        mobile app, 0 is reported when the pad is not connected.
+
+        :returns: Voltage of pad 3 or default float value.
+        """
+        if self._data is None:
+            return DEFAULT_METADATA_FLOAT
+        if self.pad_3 is PortStatus.NOT_CONNECTED:
+            return 0.0
+        return self._parse_int("a4", begin=2, end=4) / 100.0
+
+    @property
+    def pad_3_current(self) -> float:
+        """Wireless pad 3 current (A).
+
+        :returns: Current of pad 3 or default float value.
+        """
+        if self._data is None:
+            return DEFAULT_METADATA_FLOAT
+        if self.pad_3 is PortStatus.NOT_CONNECTED:
+            return 0.0
+        return self._parse_int("a4", begin=4, end=6) / 100.0
 
     @property
     def power_out(self) -> float:
