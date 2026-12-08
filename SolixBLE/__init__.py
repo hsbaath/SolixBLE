@@ -29,6 +29,7 @@ from .prime_device import PrimeDevice
 from .states import (
     ChargingStatus,
     ChargingStatusF3800,
+    ClockFormat,
     DisplayTimeout,
     LightStatus,
     PortOverload,
@@ -49,6 +50,7 @@ __all__ = [
     "F3800",
     "ChargingStatus",
     "ChargingStatusF3800",
+    "ClockFormat",
     "DisplayTimeout",
     "Generic",
     "LightStatus",

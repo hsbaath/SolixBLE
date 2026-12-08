@@ -6,7 +6,7 @@
 
 from ..const import DEFAULT_METADATA_FLOAT
 from ..prime_device import PrimeDevice
-from ..states import PortStatus, WorkMode
+from ..states import ClockFormat, DisplayTimeout, PortStatus, WorkMode
 
 #: Command sent after connecting to start the telemetry stream. Like the
 #: C1000G2, this charger streams nothing until it receives this subscribe
@@ -30,6 +30,94 @@ PARAMETERS_WORK_MODE = {
     }, "a2": {
         "type": 1,
         "value": lambda mode: mode.value.to_bytes(
+            length=1,
+            byteorder="big",
+            signed=False,
+        ),
+    },
+}
+
+#: Command that sets the screen brightness (a2 type 1, value = percent).
+CMD_SCREEN_BRIGHTNESS = "4204"
+
+PARAMETERS_SCREEN_BRIGHTNESS = {
+    "a1": {
+        "value": "21",
+    }, "a2": {
+        "type": 1,
+        "value": lambda brightness: brightness.to_bytes(
+            length=1,
+            byteorder="big",
+            signed=False,
+        ),
+    },
+}
+
+#: Command that sets the idle period after which the screen turns off
+#: (a2 type 1, value = :class:`DisplayTimeout` wire code).
+CMD_SCREEN_TIMEOUT = "4203"
+
+PARAMETERS_SCREEN_TIMEOUT = {
+    "a1": {
+        "value": "21",
+    }, "a2": {
+        "type": 1,
+        "value": lambda timeout: SCREEN_TIMEOUT_CODES[timeout].to_bytes(
+            length=1,
+            byteorder="big",
+            signed=False,
+        ),
+    },
+}
+
+#: Display timeout wire codes of the screen timeout command. The charger uses
+#: short enum codes rather than seconds; code 2 is not offered by the app.
+SCREEN_TIMEOUT_CODES: dict[DisplayTimeout, int] = {
+    DisplayTimeout.S30: 0,
+    DisplayTimeout.S60: 1,
+    DisplayTimeout.S300: 3,
+    DisplayTimeout.S1800: 4,
+}
+
+#: Command that updates clock display settings. The same command carries the
+#: display toggle (a2), the theme (a3/a4) and the clock format (a5).
+CMD_CLOCK_SETTINGS = "4207"
+
+PARAMETERS_CLOCK_DISPLAY = {
+    "a1": {
+        "value": "21",
+    }, "a2": {
+        "type": 1,
+        "value": lambda enabled: int(enabled).to_bytes(
+            length=1,
+            byteorder="big",
+            signed=False,
+        ),
+    },
+}
+
+PARAMETERS_CLOCK_THEME = {
+    "a1": {
+        "value": "21",
+    }, "a3": {
+        "type": 1,
+        "value": b"\x00",
+    }, "a4": {
+        "type": 4,
+        "value": lambda theme: theme.to_bytes(
+            length=4,
+            byteorder="little",
+            signed=False,
+        ),
+    },
+}
+
+PARAMETERS_CLOCK_FORMAT = {
+    "a1": {
+        "value": "21",
+    }, "a5": {
+        "type": 1,
+        "value": lambda clock_format: clock_format.value.to_bytes(
             length=1,
             byteorder="big",
             signed=False,
@@ -164,4 +252,98 @@ class MagGo3in1(PrimeDevice):
             cmd=CMD_WORK_MODE,
             parameters=PARAMETERS_WORK_MODE,
             mode=mode,
+        )
+
+    async def set_screen_brightness(self, brightness: int) -> None:
+        """Set the screen brightness percentage.
+
+        The device acknowledges the command but does not report the brightness
+        back, so callers should track the last value set.
+
+        :param brightness: Brightness as a percentage, 0 to 100.
+        :raises ValueError: If the brightness is out of range.
+        :raises ConnectionError: If not connected to the device.
+        :raises BleakError: If command transmission fails.
+        """
+        if not 0 <= brightness <= 100:
+            raise ValueError("Brightness must be between 0 and 100")
+        await self._send_command(
+            cmd=CMD_SCREEN_BRIGHTNESS,
+            parameters=PARAMETERS_SCREEN_BRIGHTNESS,
+            brightness=brightness,
+        )
+
+    async def set_screen_timeout(self, timeout: DisplayTimeout) -> None:
+        """Set how long the screen stays on after it receives no input.
+
+        Only the timeouts the charger offers are accepted: 30 seconds, one
+        minute, five minutes and thirty minutes. The device acknowledges the
+        command but does not report the timeout back, so callers should track
+        the last value set.
+
+        :param timeout: The idle period before the screen turns off.
+        :raises ValueError: If the timeout is not supported by the charger.
+        :raises ConnectionError: If not connected to the device.
+        :raises BleakError: If command transmission fails.
+        """
+        if timeout not in SCREEN_TIMEOUT_CODES:
+            raise ValueError(f"Unsupported screen timeout '{timeout}'")
+        await self._send_command(
+            cmd=CMD_SCREEN_TIMEOUT,
+            parameters=PARAMETERS_SCREEN_TIMEOUT,
+            timeout=timeout,
+        )
+
+    async def set_clock_display(self, enabled: bool) -> None:
+        """Enable or disable the clock display.
+
+        When enabled, the screen shows the clock face (with the theme and
+        format below) instead of staying blank after the screen timeout
+        period. The device acknowledges the command but does not report the
+        setting back, so callers should track the last value set.
+
+        :param enabled: Whether the clock display should be shown.
+        :raises ConnectionError: If not connected to the device.
+        :raises BleakError: If command transmission fails.
+        """
+        await self._send_command(
+            cmd=CMD_CLOCK_SETTINGS,
+            parameters=PARAMETERS_CLOCK_DISPLAY,
+            enabled=enabled,
+        )
+
+    async def set_clock_theme(self, theme: int) -> None:
+        """Select the clock display theme.
+
+        The charger and the mobile app only offer three themes. The device
+        acknowledges the command but does not report the theme back, so
+        callers should track the last value set.
+
+        :param theme: Theme number, 1 to 3.
+        :raises ValueError: If the theme number is out of range.
+        :raises ConnectionError: If not connected to the device.
+        :raises BleakError: If command transmission fails.
+        """
+        if not 1 <= theme <= 3:
+            raise ValueError("Theme must be between 1 and 3")
+        await self._send_command(
+            cmd=CMD_CLOCK_SETTINGS,
+            parameters=PARAMETERS_CLOCK_THEME,
+            theme=theme,
+        )
+
+    async def set_clock_format(self, clock_format: ClockFormat) -> None:
+        """Set the clock display format.
+
+        The device acknowledges the command but does not report the format
+        back, so callers should track the last value set.
+
+        :param clock_format: 12-hour or 24-hour clock.
+        :raises ConnectionError: If not connected to the device.
+        :raises BleakError: If command transmission fails.
+        """
+        await self._send_command(
+            cmd=CMD_CLOCK_SETTINGS,
+            parameters=PARAMETERS_CLOCK_FORMAT,
+            clock_format=clock_format,
         )

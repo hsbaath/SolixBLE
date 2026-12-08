@@ -70,6 +70,16 @@ class WorkMode(Enum):
         return cls.UNKNOWN
 
 
+class ClockFormat(Enum):
+    """The clock face format of a MagGo 3-in-1 clock display."""
+
+    #: 12-hour clock (device default).
+    TWELVE_HOUR = 0
+
+    #: 24-hour clock.
+    TWENTY_FOUR_HOUR = 1
+
+
 class ChargingStatus(Enum):
     """The status of charging/discharging on a device."""
 
